@@ -33,4 +33,4 @@ def test_frontmatter_and_toc(tmp_path, monkeypatch):
 
     toc, preview = cache.toc_and_preview(path)
     assert toc == ["00:00:00", "00:03:20"]
-    assert preview.startswith("## Транскрипт")
+    assert preview.startswith("## Transcript")

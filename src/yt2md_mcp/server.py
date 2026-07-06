@@ -14,9 +14,10 @@ from .renderer import Transcript, VideoMeta, render
 mcp = FastMCP(
     "yt2md",
     instructions=(
-        "Транскрипты YouTube-видео в markdown. Сначала get_video_info (дёшево), "
-        "затем get_transcript — он пишет полный транскрипт в файл и возвращает "
-        "путь: читайте/grep'айте файл, не просите транскрипт целиком в ответ."
+        "YouTube video transcripts as markdown. Call get_video_info first "
+        "(cheap), then get_transcript — it writes the full transcript to a "
+        "file and returns the path: read/grep that file instead of asking "
+        "for the whole transcript in the response."
     ),
 )
 
@@ -66,17 +67,17 @@ def _cached_response(video_id: str) -> dict:
         "toc": toc,
         "preview": preview,
         "hint": (
-            "Полный транскрипт — в transcript_file (markdown, чанки по 150с "
-            "с таймкод-ссылками). Читайте или grep'айте его напрямую."
+            "The full transcript is in transcript_file (markdown, 150s chunks "
+            "with timecode links). Read or grep it directly."
         ),
     }
 
 
 @mcp.tool()
 def get_video_info(url: str) -> dict:
-    """Метаданные YouTube-видео без скачивания транскрипта: название, канал,
-    длительность, дата, просмотры, язык оригинала и доступные языки субтитров
-    (ручные и автоматические). Дёшево — вызывайте перед get_transcript."""
+    """YouTube video metadata without downloading a transcript: title,
+    channel, duration, date, views, original language, and available subtitle
+    languages (manual and auto). Cheap — call before get_transcript."""
     video_id = cache.extract_video_id(url)
     cached = bool(video_id and cache.transcript_path(video_id).exists())
     try:
@@ -102,10 +103,10 @@ def get_video_info(url: str) -> dict:
 
 @mcp.tool()
 def get_transcript(url: str, language: str | None = None) -> dict:
-    """Скачать транскрипт YouTube-видео как markdown-файл (кэшируется).
-    Возвращает метаданные, путь к файлу, оглавление по таймкодам и превью.
-    `language` — необязательный код языка (например "ru"): будет выбран в
-    первую очередь, иначе приоритет: язык оригинала → английский → любой."""
+    """Download a YouTube video transcript as a markdown file (cached).
+    Returns metadata, the file path, a timecode table of contents, and a
+    preview. `language` is an optional language code (e.g. "ru") tried
+    first; otherwise: original language → English → any."""
     video_id = cache.extract_video_id(url)
     if video_id and cache.transcript_path(video_id).exists():
         return _cached_response(video_id)
@@ -130,9 +131,9 @@ def get_transcript(url: str, language: str | None = None) -> dict:
     if not plan:
         return {
             "error": (
-                "У видео нет субтитров ни на одном языке. Если видео свежее — "
-                "авто-сабы у YouTube появляются через несколько часов или суток, "
-                "попробуйте позже."
+                "The video has no subtitles in any language. If it was "
+                "published recently, YouTube auto-captions can take hours "
+                "or days to appear — try again later."
             )
         }
 
@@ -146,7 +147,7 @@ def get_transcript(url: str, language: str | None = None) -> dict:
             errors.append(f"{attempt.lang_key}/{'auto' if attempt.is_auto else 'manual'}: {e}")
             continue
         if not segments:
-            errors.append(f"{attempt.lang_key}/{'auto' if attempt.is_auto else 'manual'}: пустой трек")
+            errors.append(f"{attempt.lang_key}/{'auto' if attempt.is_auto else 'manual'}: empty track")
             continue
         transcript = Transcript(
             language=attempt.lang_key,
@@ -159,13 +160,13 @@ def get_transcript(url: str, language: str | None = None) -> dict:
         response["cached"] = False
         return response
 
-    return {"error": "Не удалось скачать ни один трек: " + "; ".join(errors)}
+    return {"error": "Failed to download any subtitle track: " + "; ".join(errors)}
 
 
 @mcp.tool()
 def list_channel_videos(channel_url: str, limit: int = 15) -> dict:
-    """Последние видео канала (до ~15) через RSS-фид — быстро, без yt-dlp.
-    Принимает любой URL канала: /channel/UC…, @handle, /c/…, /user/…"""
+    """Latest channel videos (up to ~15) via the RSS feed — fast, no yt-dlp.
+    Accepts any channel URL: /channel/UC…, @handle, /c/…, /user/…"""
     channel_id = rss.channel_id_from_url(channel_url) or cache.get_cached_channel_id(channel_url)
     if not channel_id:
         try:
@@ -176,7 +177,7 @@ def list_channel_videos(channel_url: str, limit: int = 15) -> dict:
     try:
         videos = rss.fetch_feed(channel_id)
     except Exception as e:
-        return {"error": f"не удалось получить RSS-фид: {e}"}
+        return {"error": f"failed to fetch the RSS feed: {e}"}
     return {"channel_id": channel_id, "videos": videos[: max(1, limit)]}
 
 

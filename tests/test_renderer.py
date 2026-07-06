@@ -37,8 +37,8 @@ def test_frontmatter_and_structure():
     assert "view_count: 1234567" in md
     assert "transcribed_at: 2026-07-06" in md
     assert "# Video with" in md
-    assert "<details><summary>Описание видео</summary>" in md
-    assert "## Транскрипт" in md
+    assert "<details><summary>Video description</summary>" in md
+    assert "## Transcript" in md
     assert "fallback_from" not in md
 
 

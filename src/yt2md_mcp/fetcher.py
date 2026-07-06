@@ -40,13 +40,13 @@ def _friendly(msg: str) -> str:
         browser = cookies_browser()
         if browser:
             return (
-                f"YouTube bot-check. Cookies из «{browser}» не помогли — "
-                f"залогиньтесь в YouTube в этом браузере и повторите."
+                f"YouTube bot check. Cookies from \u201c{browser}\u201d didn't help \u2014 "
+                f"log into YouTube in that browser and retry."
             )
         return (
-            "YouTube bot-check. Задайте env YT2MD_COOKIES_BROWSER "
-            "(chrome/firefox/safari/brave/edge) — сервер возьмёт cookies "
-            "залогиненного браузера."
+            "YouTube bot check. Set the YT2MD_COOKIES_BROWSER env var "
+            "(chrome/firefox/safari/brave/edge) \u2014 the server will use the "
+            "logged-in browser's cookies."
         )
     return msg
 
@@ -84,7 +84,7 @@ class Fetcher:
         ydl = self._make_ydl(with_cookies, aggressive)
         info = ydl.extract_info(url, download=False)
         if info is None:
-            raise FetchError("yt-dlp вернул пустой результат")
+            raise FetchError("yt-dlp returned an empty result")
         self._ydl = ydl
         return info
 
@@ -129,7 +129,7 @@ class Fetcher:
         if entry is None or not entry.get("url"):
             available = sorted({f.get("ext", "?") for f in track_formats})
             raise FetchError(
-                f"у трека нет формата {ext} (есть: {', '.join(available)})"
+                f"track has no {ext} format (available: {', '.join(available)})"
             )
         ydl = self._ydl or self._make_ydl(with_cookies=True, aggressive=False)
         try:
@@ -149,7 +149,7 @@ class Fetcher:
             raise FetchError(_friendly(str(e))) from e
         channel_id = (info or {}).get("channel_id") or (info or {}).get("id")
         if not channel_id or not channel_id.startswith("UC"):
-            raise FetchError(f"не удалось получить channel_id для {channel_url}")
+            raise FetchError(f"failed to resolve channel_id for {channel_url}")
         return channel_id, (info.get("channel") or info.get("title") or "")
 
 

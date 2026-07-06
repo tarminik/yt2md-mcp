@@ -8,7 +8,7 @@ FIXTURE = Path(__file__).parent / "fixtures" / "sample-feed.xml"
 def test_parse_feed():
     videos = parse_feed(FIXTURE.read_text(encoding="utf-8"))
     assert videos[0]["video_id"] == "abcdefghijk"
-    assert videos[0]["title"] == "Первое видео в feed"
+    assert videos[0]["title"] == "First video in feed"
     assert videos[0]["url"] == "https://www.youtube.com/watch?v=abcdefghijk"
     assert videos[0]["published"].startswith("2026-05-10")
     assert len(videos) >= 2

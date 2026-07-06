@@ -1,29 +1,31 @@
 # yt2md-mcp
 
-MCP-сервер: даёте агенту URL YouTube-видео — получаете транскрипт в markdown
-с таймкод-ссылками. Транскрипт пишется в кэш-файл, агент читает/grep'ает его
-напрямую, не забивая контекст.
+MCP server: give your agent a YouTube video URL — get a markdown transcript
+with timecode links. The transcript is written to a cache file, so the agent
+reads/greps it directly instead of blowing up its context window.
 
-Идея и пайплайн — по мотивам [yt-kb-app](https://github.com/ftg-agency/yt-kb-app)
-(macOS menu bar app), но без UI, каналов и фонового поллинга: только ad-hoc
-транскрипты по требованию агента. Формат markdown-файлов совместим с yt-kb.
+The idea and pipeline are borrowed from
+[yt-kb-app](https://github.com/ftg-agency/yt-kb-app) (a macOS menu bar app),
+but without the UI, tracked channels, and background polling: ad-hoc
+transcripts on the agent's demand only. The markdown file format is
+compatible with yt-kb.
 
-## Инструменты
+## Tools
 
-| Инструмент | Что делает |
+| Tool | What it does |
 |---|---|
-| `get_video_info(url)` | Метаданные без скачивания: название, канал, длительность, дата, просмотры, доступные языки субтитров (ручные/авто) |
-| `get_transcript(url, language?)` | Скачивает субтитры, рендерит markdown в `~/.cache/yt2md-mcp/VIDEOID.md`, возвращает метаданные + путь + оглавление по таймкодам + превью. Повторный вызов — мгновенно из кэша |
-| `list_channel_videos(channel_url, limit?)` | Последние ~15 видео канала через RSS-фид (~200 мс, без yt-dlp) |
+| `get_video_info(url)` | Metadata without downloading a transcript: title, channel, duration, date, views, available subtitle languages (manual/auto) |
+| `get_transcript(url, language?)` | Downloads subtitles, renders markdown to `~/.cache/yt2md-mcp/VIDEOID.md`, returns metadata + file path + timecode table of contents + preview. Repeated calls are served instantly from the cache |
+| `list_channel_videos(channel_url, limit?)` | Latest ~15 channel videos via the RSS feed (~200 ms, no yt-dlp) |
 
-Каждый `.md`-файл: YAML frontmatter (title, channel, video_id, url, published,
-duration, view_count, language, source), описание видео под `<details>`,
-транскрипт чанками по 150 секунд с кликабельными ссылками
-`[HH:MM:SS](https://youtube.com/watch?v=...&t=Ns)`.
+Each `.md` file contains: YAML frontmatter (title, channel, video_id, url,
+published, duration, view_count, language, source), the video description
+under `<details>`, and the transcript in 150-second chunks with clickable
+`[HH:MM:SS](https://youtube.com/watch?v=...&t=Ns)` links.
 
-## Установка
+## Installation
 
-Требуется [uv](https://docs.astral.sh/uv/).
+Requires [uv](https://docs.astral.sh/uv/).
 
 Claude Code:
 
@@ -31,7 +33,7 @@ Claude Code:
 claude mcp add yt2md -- uvx --from git+https://github.com/tarminik/yt2md-mcp yt2md-mcp
 ```
 
-Claude Desktop / любой MCP-клиент (`mcpServers` в конфиге):
+Claude Desktop / any MCP client (`mcpServers` in the config):
 
 ```json
 {
@@ -45,41 +47,41 @@ Claude Desktop / любой MCP-клиент (`mcpServers` в конфиге):
 }
 ```
 
-Из локального клона:
+From a local clone:
 
 ```bash
 claude mcp add yt2md -- uv run --directory /path/to/yt2md-mcp yt2md-mcp
 ```
 
-## Конфигурация (env)
+## Configuration (env)
 
-| Переменная | Значение | Дефолт |
+| Variable | Value | Default |
 |---|---|---|
-| `YT2MD_COOKIES_BROWSER` | Браузер-источник cookies: `chrome`, `firefox`, `safari`, `brave`, `edge`. Нужен, когда YouTube включает bot-check | не задан |
-| `YT2MD_CACHE_DIR` | Папка кэша транскриптов | `~/.cache/yt2md-mcp` |
-| `YT2MD_LANG_PRIORITY` | Приоритет языков через запятую: коды (`ru`) и токены `@original`, `@english`, `@any` | `@original,@english,@any` |
+| `YT2MD_COOKIES_BROWSER` | Browser to take cookies from: `chrome`, `firefox`, `safari`, `brave`, `edge`. Needed when YouTube triggers its bot check | unset |
+| `YT2MD_CACHE_DIR` | Transcript cache directory | `~/.cache/yt2md-mcp` |
+| `YT2MD_LANG_PRIORITY` | Comma-separated language priority: codes (`ru`) and tokens `@original`, `@english`, `@any` | `@original,@english,@any` |
 
-## Как это работает
+## How it works
 
-- **Каскадный fetch (3 уровня)**, унаследованный от yt-kb-app: обычный вызов →
-  сброс cookies при «Requested format is not available» → агрессивный режим
+- **Cascading fetch (3 layers)**, inherited from yt-kb-app: plain call →
+  drop cookies on "Requested format is not available" → aggressive mode
   (`player_client=web_safari,web,android`).
-- **Планировщик языков**: оригинальный язык видео → английский → любой; для
-  каждого языка пробуются авто- и ручные субтитры.
-- Субтитры скачиваются в формате **json3** по прямым URL из метаданных,
-  rolling auto-captions дедуплицируются.
+- **Language planner**: the video's original language → English → any; for
+  each language both auto and manual subtitles are tried.
+- Subtitles are downloaded in the **json3** format via direct URLs from the
+  metadata; rolling auto-captions are deduplicated.
 
-## Ограничения
+## Limitations
 
-- **Bot-check.** YouTube может потребовать «Sign in to confirm you're not a
-  bot» — задайте `YT2MD_COOKIES_BROWSER` и залогиньтесь в YouTube в этом
-  браузере.
-- **Свежие видео.** Авто-субтитры появляются не сразу после публикации —
-  иногда через несколько часов или суток. Если сабов нет, попробуйте позже.
-- **JS runtime.** Свежему yt-dlp для YouTube нужен JavaScript-runtime.
-  Сервер автоматически использует любой установленный из: deno, node, bun.
+- **Bot check.** YouTube may demand "Sign in to confirm you're not a bot" —
+  set `YT2MD_COOKIES_BROWSER` and make sure you are logged into YouTube in
+  that browser.
+- **Fresh videos.** Auto-captions don't appear right after publishing —
+  sometimes it takes hours or days. If there are no subs, try again later.
+- **JS runtime.** Recent yt-dlp needs a JavaScript runtime for YouTube.
+  The server automatically uses any installed one of: deno, node, bun.
 
-## Разработка
+## Development
 
 ```bash
 uv sync

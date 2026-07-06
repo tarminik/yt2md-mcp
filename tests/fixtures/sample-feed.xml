@@ -16,7 +16,7 @@
         <id>yt:video:abcdefghijk</id>
         <yt:videoId>abcdefghijk</yt:videoId>
         <yt:channelId>HnyfMqiRRG1u-2MsSQLbXA</yt:channelId>
-        <title>Первое видео в feed</title>
+        <title>First video in feed</title>
         <link rel="alternate" href="https://www.youtube.com/watch?v=abcdefghijk"/>
         <author>
             <name>Veritasium</name>
@@ -29,7 +29,7 @@
         <id>yt:video:lmnopqrstuv</id>
         <yt:videoId>lmnopqrstuv</yt:videoId>
         <yt:channelId>HnyfMqiRRG1u-2MsSQLbXA</yt:channelId>
-        <title>Второе видео — short</title>
+        <title>Second video — short</title>
         <link rel="alternate" href="https://www.youtube.com/watch?v=lmnopqrstuv"/>
         <author>
             <name>Veritasium</name>

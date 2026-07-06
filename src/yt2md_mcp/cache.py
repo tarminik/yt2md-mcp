@@ -51,7 +51,9 @@ def toc_and_preview(path: Path, preview_chars: int = 2000) -> tuple[list[str], s
     `preview_chars` characters of the transcript body."""
     text = path.read_text(encoding="utf-8")
     toc = re.findall(r"^### \[(\d{2}:\d{2}:\d{2})\]", text, flags=re.MULTILINE)
-    idx = text.find("## Транскрипт")
+    idx = text.find("## Transcript")
+    if idx == -1:
+        idx = text.find("## Транскрипт")  # files cached by older versions
     body = text[idx:] if idx != -1 else text
     return toc, body[:preview_chars]
 

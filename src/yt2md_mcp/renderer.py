@@ -65,26 +65,26 @@ def render(meta: VideoMeta, transcript: Transcript, today: date | None = None) -
     lines.append("")
     lines.append(f"# {meta.title}")
     lines.append("")
-    lines.append(f"**Канал:** [{meta.channel}]({meta.channel_url})  ")
-    lines.append(f"**Ссылка:** {meta.url}  ")
+    lines.append(f"**Channel:** [{meta.channel}]({meta.channel_url})  ")
+    lines.append(f"**Link:** {meta.url}  ")
     if published:
-        lines.append(f"**Дата:** {published}  ")
+        lines.append(f"**Published:** {published}  ")
     if duration:
-        lines.append(f"**Длительность:** {duration}  ")
+        lines.append(f"**Duration:** {duration}  ")
     if meta.view_count is not None:
-        lines.append(f"**Просмотров:** {format_views(meta.view_count)}  ")
-    lines.append(f"**Источник транскрипта:** {transcript.source}")
+        lines.append(f"**Views:** {format_views(meta.view_count)}  ")
+    lines.append(f"**Transcript source:** {transcript.source}")
     lines.append("")
 
     if description:
-        lines.append("<details><summary>Описание видео</summary>")
+        lines.append("<details><summary>Video description</summary>")
         lines.append("")
         lines.append(description)
         lines.append("")
         lines.append("</details>")
         lines.append("")
 
-    lines.append("## Транскрипт")
+    lines.append("## Transcript")
     lines.append("")
     for c in chunk(transcript.segments):
         if not c:
