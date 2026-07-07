@@ -55,6 +55,17 @@ def cookies_browser() -> str | None:
     return os.environ.get("YT2MD_COOKIES_BROWSER") or None
 
 
+def videos_tab_url(channel_url: str) -> str:
+    """Point a channel URL at its /videos tab (idempotent; keeps an explicit
+    /shorts or /streams tab if the caller asked for one)."""
+    base = channel_url.split("?", 1)[0].split("#", 1)[0].rstrip("/")
+    if base.endswith(("/videos", "/shorts", "/streams")):
+        return base
+    if base.endswith("/featured"):
+        base = base[: -len("/featured")]
+    return base + "/videos"
+
+
 class Fetcher:
     def __init__(self, browser: str | None = None):
         self.browser = browser if browser is not None else cookies_browser()
@@ -137,6 +148,33 @@ class Fetcher:
                 return resp.read()
         except Exception as e:
             raise FetchError(_friendly(str(e))) from e
+
+    def list_videos(self, channel_url: str, limit: int = 0) -> tuple[dict, list[dict]]:
+        """Flat listing of a channel's /videos tab: (channel info, videos).
+
+        One yt-dlp request per ~100 videos, no per-video pages. limit=0
+        walks the whole channel."""
+        ydl = self._make_ydl(with_cookies=True, aggressive=False)
+        ydl.params["extract_flat"] = True
+        if limit > 0:
+            ydl.params["playlist_items"] = f"1:{limit}"
+        try:
+            info = ydl.extract_info(videos_tab_url(channel_url), download=False)
+        except DownloadError as e:
+            raise FetchError(_friendly(str(e))) from e
+        entries = (info or {}).get("entries") or []
+        videos = [
+            {
+                "video_id": e["id"],
+                "title": e.get("title") or "",
+                "url": e.get("url") or f"https://www.youtube.com/watch?v={e['id']}",
+                "duration_seconds": e.get("duration"),
+                "view_count": e.get("view_count"),
+            }
+            for e in entries
+            if e.get("id")
+        ]
+        return info or {}, videos
 
     def resolve_channel_id(self, channel_url: str) -> tuple[str, str]:
         """Resolve any channel URL (@handle, /c/, /user/) to (channel_id,

@@ -58,6 +58,10 @@ def toc_and_preview(path: Path, preview_chars: int = 2000) -> tuple[list[str], s
     return toc, body[:preview_chars]
 
 
+def channel_videos_path(channel_id: str) -> Path:
+    return cache_dir() / f"{channel_id}-videos.json"
+
+
 # --- channel_id resolve cache (for list_channel_videos) ---
 
 def _channels_file() -> Path:

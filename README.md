@@ -16,7 +16,7 @@ compatible with yt-kb.
 |---|---|
 | `get_video_info(url)` | Metadata without downloading a transcript: title, channel, duration, date, views, available subtitle languages (manual/auto) |
 | `get_transcript(url, language?)` | Downloads subtitles, renders markdown to `~/.cache/yt2md-mcp/VIDEOID.md`, returns metadata + file path + timecode table of contents + preview. Repeated calls are served instantly from the cache |
-| `list_channel_videos(channel_url, limit?)` | Latest ~15 channel videos via the RSS feed (~200 ms, no yt-dlp) |
+| `list_channel_videos(channel_url, limit?)` | Channel video list. `limit` 1–15 (default 15): latest videos via the RSS feed (~200 ms, no yt-dlp). `limit` > 15 or `limit=0` (= all videos): walks the channel's /videos tab via yt-dlp; lists longer than 50 are also written to a JSON file in the cache and the response returns the first 50 + the file path |
 
 Each `.md` file contains: YAML frontmatter (title, channel, video_id, url,
 published, duration, view_count, language, source), the video description

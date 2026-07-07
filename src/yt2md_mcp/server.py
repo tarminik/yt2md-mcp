@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 
 from mcp.server.fastmcp import FastMCP
@@ -163,22 +164,55 @@ def get_transcript(url: str, language: str | None = None) -> dict:
     return {"error": "Failed to download any subtitle track: " + "; ".join(errors)}
 
 
+RESPONSE_VIDEOS_MAX = 50
+
+
 @mcp.tool()
 def list_channel_videos(channel_url: str, limit: int = 15) -> dict:
-    """Latest channel videos (up to ~15) via the RSS feed — fast, no yt-dlp.
-    Accepts any channel URL: /channel/UC…, @handle, /c/…, /user/…"""
-    channel_id = rss.channel_id_from_url(channel_url) or cache.get_cached_channel_id(channel_url)
-    if not channel_id:
+    """List a channel's videos. Accepts any channel URL: /channel/UC…,
+    @handle, /c/…, /user/… With limit 1–15 the RSS feed is used (fast,
+    latest uploads only). With limit > 15 or limit=0 (= ALL videos) the
+    channel's /videos tab is walked via yt-dlp — slower on big channels;
+    long results are written to a JSON file and the response holds the
+    first 50 plus the file path."""
+    if 1 <= limit <= 15:
+        channel_id = rss.channel_id_from_url(channel_url) or cache.get_cached_channel_id(channel_url)
+        if not channel_id:
+            try:
+                channel_id, _ = Fetcher().resolve_channel_id(channel_url)
+            except FetchError as e:
+                return {"error": str(e)}
+            cache.cache_channel_id(channel_url, channel_id)
         try:
-            channel_id, _ = Fetcher().resolve_channel_id(channel_url)
-        except FetchError as e:
-            return {"error": str(e)}
-        cache.cache_channel_id(channel_url, channel_id)
+            videos = rss.fetch_feed(channel_id)
+        except Exception as e:
+            return {"error": f"failed to fetch the RSS feed: {e}"}
+        return {"channel_id": channel_id, "videos": videos[:limit]}
+
     try:
-        videos = rss.fetch_feed(channel_id)
-    except Exception as e:
-        return {"error": f"failed to fetch the RSS feed: {e}"}
-    return {"channel_id": channel_id, "videos": videos[: max(1, limit)]}
+        info, videos = Fetcher().list_videos(channel_url, limit=max(limit, 0))
+    except FetchError as e:
+        return {"error": str(e)}
+    channel_id = info.get("channel_id") or info.get("id") or ""
+    result: dict = {
+        "channel_id": channel_id,
+        "channel": info.get("channel") or info.get("title") or "",
+        "count": len(videos),
+        "videos": videos[:RESPONSE_VIDEOS_MAX],
+    }
+    if channel_id:
+        cache.cache_channel_id(channel_url, channel_id)
+    if len(videos) > RESPONSE_VIDEOS_MAX:
+        path = cache.channel_videos_path(channel_id or "channel")
+        path.write_text(
+            json.dumps(videos, ensure_ascii=False, indent=1), encoding="utf-8"
+        )
+        result["videos_file"] = str(path)
+        result["hint"] = (
+            f"The response holds the first {RESPONSE_VIDEOS_MAX} of "
+            f"{len(videos)} videos; the full list is in videos_file (JSON)."
+        )
+    return result
 
 
 def main() -> None:
