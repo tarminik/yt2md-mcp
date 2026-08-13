@@ -1,4 +1,34 @@
+import os
+
+import pytest
+
 from yt2md_mcp import cache
+
+
+def test_write_atomic_replaces_and_leaves_no_temp_files(tmp_path):
+    path = tmp_path / "video.md"
+    cache.write_atomic(path, "first")
+    assert path.read_text(encoding="utf-8") == "first"
+
+    cache.write_atomic(path, "second")
+    assert path.read_text(encoding="utf-8") == "second"
+    assert list(tmp_path.iterdir()) == [path]
+
+
+def test_write_atomic_keeps_the_old_file_when_the_replace_fails(tmp_path, monkeypatch):
+    path = tmp_path / "video.md"
+    cache.write_atomic(path, "original")
+
+    def boom(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(os, "replace", boom)
+    with pytest.raises(OSError):
+        cache.write_atomic(path, "replacement")
+
+    # A torn cache entry is never revalidated, so a failed write must be a no-op.
+    assert path.read_text(encoding="utf-8") == "original"
+    assert list(tmp_path.iterdir()) == [path]
 
 
 def test_extract_video_id():

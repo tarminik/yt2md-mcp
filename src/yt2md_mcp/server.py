@@ -157,7 +157,7 @@ def get_transcript(url: str, language: str | None = None) -> dict:
             is_fallback=planner.is_fallback(attempt.lang_key, info.get("language")),
             segments=segments,
         )
-        path.write_text(render(_meta_from_info(info), transcript), encoding="utf-8")
+        cache.write_atomic(path, render(_meta_from_info(info), transcript))
         response = _cached_response(video_id)
         response["cached"] = False
         return response
@@ -205,9 +205,7 @@ def list_channel_videos(channel_url: str, limit: int = 15) -> dict:
         cache.cache_channel_id(channel_url, channel_id)
     if len(videos) > RESPONSE_VIDEOS_MAX:
         path = cache.channel_videos_path(channel_id or "channel")
-        path.write_text(
-            json.dumps(videos, ensure_ascii=False, indent=1), encoding="utf-8"
-        )
+        cache.write_atomic(path, json.dumps(videos, ensure_ascii=False, indent=1))
         result["videos_file"] = str(path)
         result["hint"] = (
             f"The response holds the first {RESPONSE_VIDEOS_MAX} of "

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
+import tempfile
 from pathlib import Path
 
 VIDEO_ID_RE = re.compile(
@@ -16,6 +18,28 @@ def cache_dir() -> Path:
     d = Path(os.environ.get("YT2MD_CACHE_DIR") or Path.home() / ".cache" / "yt2md-mcp")
     d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+def write_atomic(path: Path, text: str) -> None:
+    """Write `text` to `path` so a reader sees either the old file or the whole
+    new one — never a half-written one.
+
+    Tool calls now run concurrently on worker threads, and `Path.write_text`
+    truncates first and flushes in chunks, so a reader that only checks
+    `path.exists()` could observe a torn file — and nothing here ever
+    revalidates a cache entry, so the damage would persist. The temp file must
+    live in the destination directory: `os.replace` is only atomic within a
+    filesystem.
+    """
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except BaseException:
+        with contextlib.suppress(OSError):
+            os.unlink(tmp)
+        raise
 
 
 def extract_video_id(url: str) -> str | None:
@@ -82,4 +106,4 @@ def cache_channel_id(channel_url: str, channel_id: str) -> None:
     except (OSError, ValueError):
         data = {}
     data[channel_url] = channel_id
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+    write_atomic(path, json.dumps(data, ensure_ascii=False, indent=1))
