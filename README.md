@@ -86,6 +86,12 @@ claude mcp add yt2md -- uv run --directory /path/to/yt2md-mcp yt2md-mcp
 ```bash
 uv sync
 uv run pytest
+
+# Before pushing: prove a *fresh* dependency resolution still works.
+# uv.lock is gitignored and consumers always resolve from scratch, so a green
+# pytest against a stale lock proves nothing about them — that is exactly how
+# an SDK major once shipped a startup crash to every user.
+uvx --refresh --from . yt2md-mcp < /dev/null
 ```
 
 ## License
