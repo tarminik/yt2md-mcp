@@ -5,15 +5,16 @@ from __future__ import annotations
 import json
 import os
 
-from mcp.server.fastmcp import FastMCP
+from mcp.server import MCPServer
 
-from . import cache, planner, rss
+from . import __version__, cache, planner, rss
 from .fetcher import FetchError, Fetcher
 from .parser import parse_json3
 from .renderer import Transcript, VideoMeta, render
 
-mcp = FastMCP(
+server = MCPServer(
     "yt2md",
+    version=__version__,
     instructions=(
         "YouTube video transcripts as markdown. Call get_video_info first "
         "(cheap), then get_transcript — it writes the full transcript to a "
@@ -74,7 +75,7 @@ def _cached_response(video_id: str) -> dict:
     }
 
 
-@mcp.tool()
+@server.tool()
 def get_video_info(url: str) -> dict:
     """YouTube video metadata without downloading a transcript: title,
     channel, duration, date, views, original language, and available subtitle
@@ -102,7 +103,7 @@ def get_video_info(url: str) -> dict:
     }
 
 
-@mcp.tool()
+@server.tool()
 def get_transcript(url: str, language: str | None = None) -> dict:
     """Download a YouTube video transcript as a markdown file (cached).
     Returns metadata, the file path, a timecode table of contents, and a
@@ -167,7 +168,7 @@ def get_transcript(url: str, language: str | None = None) -> dict:
 RESPONSE_VIDEOS_MAX = 50
 
 
-@mcp.tool()
+@server.tool()
 def list_channel_videos(channel_url: str, limit: int = 15) -> dict:
     """List a channel's videos. Accepts any channel URL: /channel/UC…,
     @handle, /c/…, /user/… With limit 1–15 the RSS feed is used (fast,
@@ -216,7 +217,7 @@ def list_channel_videos(channel_url: str, limit: int = 15) -> dict:
 
 
 def main() -> None:
-    mcp.run()
+    server.run()
 
 
 if __name__ == "__main__":
